@@ -1,0 +1,97 @@
+# Généré automatiquement par scripts/configure_cluster.py (--gpus 4)
+# Scénario S4 : Charge mixte simultanée
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: s4-ds-train
+  namespace: team-datascience
+  labels:
+    elasticgpu/scenario: s4
+spec:
+  parallelism: 2
+  completions: 2
+  template:
+    metadata:
+      labels:
+        kai.scheduler/queue: team-datascience
+        elasticgpu/scenario: s4
+    spec:
+      schedulerName: kai-scheduler
+      priorityClassName: elasticgpu-preemptible
+      restartPolicy: Never
+      containers:
+        - name: train
+          image: python:3.11-slim
+          command: ["python", "-c", "import time; print('s4-ds-train'); time.sleep(20)"]
+          resources:
+            limits:
+              nvidia.com/gpu: 1
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: s4-vision-train
+  namespace: team-vision
+  labels:
+    elasticgpu/scenario: s4
+spec:
+  template:
+    metadata:
+      labels:
+        kai.scheduler/queue: team-vision
+        elasticgpu/scenario: s4
+    spec:
+      schedulerName: kai-scheduler
+      priorityClassName: elasticgpu-preemptible
+      restartPolicy: Never
+      containers:
+        - name: vision
+          image: python:3.11-slim
+          command: ["python", "-c", "import time; print('s4-vision-train'); time.sleep(20)"]
+          resources:
+            limits:
+              nvidia.com/gpu: 1
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: s4-inference-frac-1
+  namespace: team-inference
+  labels:
+    kai.scheduler/queue: team-inference
+    elasticgpu/scenario: s4
+  annotations:
+    gpu-fraction: "0.5"
+spec:
+  schedulerName: kai-scheduler
+  priorityClassName: elasticgpu-guaranteed
+  restartPolicy: Never
+  containers:
+    - name: inference
+      image: python:3.11-slim
+          command: ["python", "-c", "import time; print('s4-inference-frac-1'); time.sleep(20)"]
+      resources:
+        limits:
+          nvidia.com/gpu: 1
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: s4-notebook-frac-2
+  namespace: team-inference
+  labels:
+    kai.scheduler/queue: team-inference
+    elasticgpu/scenario: s4
+  annotations:
+    gpu-fraction: "0.5"
+spec:
+  schedulerName: kai-scheduler
+  priorityClassName: elasticgpu-guaranteed
+  restartPolicy: Never
+  containers:
+    - name: notebook
+      image: python:3.11-slim
+          command: ["python", "-c", "import time; print('s4-notebook-frac-2'); time.sleep(20)"]
+      resources:
+        limits:
+          nvidia.com/gpu: 1

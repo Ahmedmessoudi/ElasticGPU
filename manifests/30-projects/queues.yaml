@@ -1,0 +1,87 @@
+# Généré automatiquement par scripts/configure_cluster.py (--gpus 4)
+# Hiérarchie de Queues KAI Scheduler (API scheduling.run.ai/v2)
+apiVersion: scheduling.run.ai/v2
+kind: Queue
+metadata:
+  name: department-ai
+spec:
+  displayName: "Département IA (Parent)"
+  resources:
+    gpu:
+      quota: 4
+      limit: -1
+      overQuotaWeight: 1
+    cpu:
+      quota: 8000
+      limit: -1
+      overQuotaWeight: 1
+    memory:
+      quota: 16384
+      limit: -1
+      overQuotaWeight: 1
+---
+apiVersion: scheduling.run.ai/v2
+kind: Queue
+metadata:
+  name: team-datascience
+spec:
+  displayName: "Équipe Data Science"
+  parentQueue: department-ai
+  priority: 100
+  resources:
+    gpu:
+      quota: 2
+      limit: -1
+      overQuotaWeight: 2
+    cpu:
+      quota: 4000
+      limit: -1
+      overQuotaWeight: 2
+    memory:
+      quota: 8192
+      limit: -1
+      overQuotaWeight: 2
+---
+apiVersion: scheduling.run.ai/v2
+kind: Queue
+metadata:
+  name: team-vision
+spec:
+  displayName: "Équipe Vision"
+  parentQueue: department-ai
+  priority: 100
+  resources:
+    gpu:
+      quota: 1
+      limit: -1
+      overQuotaWeight: 1
+    cpu:
+      quota: 2000
+      limit: -1
+      overQuotaWeight: 1
+    memory:
+      quota: 4096
+      limit: -1
+      overQuotaWeight: 1
+---
+apiVersion: scheduling.run.ai/v2
+kind: Queue
+metadata:
+  name: team-inference
+spec:
+  displayName: "Équipe Inférence & Notebooks"
+  parentQueue: department-ai
+  priority: 100
+  resources:
+    gpu:
+      quota: 1
+      limit: -1
+      overQuotaWeight: 1
+    cpu:
+      quota: 2000
+      limit: -1
+      overQuotaWeight: 1
+    memory:
+      quota: 4096
+      limit: -1
+      overQuotaWeight: 1

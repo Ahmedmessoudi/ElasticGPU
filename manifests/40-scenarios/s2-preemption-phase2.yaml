@@ -1,0 +1,28 @@
+# Généré automatiquement par scripts/configure_cluster.py
+# Scénario S2 Phase 2 : Réclamation du quota garanti par team-vision
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: s2-vision-reclaim
+  namespace: team-vision
+  labels:
+    elasticgpu/scenario: s2
+    elasticgpu/phase: reclaim
+spec:
+  template:
+    metadata:
+      labels:
+        kai.scheduler/queue: team-vision
+        elasticgpu/scenario: s2
+        elasticgpu/phase: reclaim
+    spec:
+      schedulerName: kai-scheduler
+      priorityClassName: elasticgpu-guaranteed
+      restartPolicy: Never
+      containers:
+        - name: vision-train
+          image: python:3.11-slim
+          command: ["python", "-c", "import time; print('s2-vision-reclaim'); time.sleep(15)"]
+          resources:
+            limits:
+              nvidia.com/gpu: 1

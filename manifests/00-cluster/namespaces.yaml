@@ -1,0 +1,33 @@
+# Namespaces dédiés aux équipes et au test GPU.
+# Séparer chaque équipe dans un namespace dédié facilite l'isolation RBAC,
+# les quotas Kubernetes standards (comparaison S0) et l'observabilité par équipe.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gpu-test
+  labels:
+    app.kubernetes.io/part-of: elasticgpu
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: team-datascience
+  labels:
+    app.kubernetes.io/part-of: elasticgpu
+    elasticgpu/team: datascience
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: team-vision
+  labels:
+    app.kubernetes.io/part-of: elasticgpu
+    elasticgpu/team: vision
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: team-inference
+  labels:
+    app.kubernetes.io/part-of: elasticgpu
+    elasticgpu/team: inference

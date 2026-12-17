@@ -1,0 +1,16 @@
+# Valeurs Helm pour prometheus-community/kube-prometheus-stack (cluster réel)
+# Permet à Prometheus de découvrir les ServiceMonitors hors de son propre namespace
+# (notamment DCGM Exporter dans gpu-operator et les métriques KAI Scheduler).
+prometheus:
+  prometheusSpec:
+    scrapeInterval: 10s
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+
+grafana:
+  enabled: true
+  defaultDashboardsEnabled: true
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard

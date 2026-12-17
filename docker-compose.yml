@@ -1,0 +1,195 @@
+# Stack locale ElasticGPU via Docker Compose
+# Permet d'exécuter l'ensemble de la solution localement :
+# - Cluster Kubernetes k3s (1 control-plane + 1 worker)
+# - Bootstrap automatique : Fake GPU Operator (4 GPU virtuels) + KAI Scheduler + Queues
+# - Monitoring : Prometheus + Grafana pré-configuré avec le dashboard GPU
+# - Profils optionnels : "workloads" (inférence locale) et "benchmark" (exécution des scénarios)
+
+services:
+  k3s-server:
+    image: rancher/k3s:v1.31.4-k3s1
+    container_name: elasticgpu-k3s-server
+    command:
+      - server
+      - --disable=traefik
+      - --write-kubeconfig-mode=644
+      - --tls-san=k3s-server
+      - --tls-san=127.0.0.1
+      - --node-name=k3s-server
+    environment:
+      K3S_TOKEN: elasticgpu-local-token
+      K3S_KUBECONFIG_OUTPUT: /output/kubeconfig.yaml
+    privileged: true
+    ports:
+      - "6443:6443"
+    volumes:
+      - k3s-server-data:/var/lib/rancher/k3s
+      - ./.kube:/output
+    tmpfs:
+      - /run
+      - /var/run
+    healthcheck:
+      test: ["CMD", "kubectl", "get", "nodes"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 20s
+
+  k3s-agent:
+    image: rancher/k3s:v1.31.4-k3s1
+    container_name: elasticgpu-k3s-agent
+    command:
+      - agent
+      - --server=https://k3s-server:6443
+      - --node-name=k3s-gpu-worker
+    environment:
+      K3S_TOKEN: elasticgpu-local-token
+      K3S_URL: https://k3s-server:6443
+    privileged: true
+    depends_on:
+      k3s-server:
+        condition: service_healthy
+    volumes:
+      - k3s-agent-data:/var/lib/rancher/k3s
+    tmpfs:
+      - /run
+      - /var/run
+
+  # Deuxième nœud worker optionnel (profil "heterogeneous") pour simuler
+  # plusieurs modèles de GPU simultanément (ex. NVIDIA-A100-80GB + Tesla-T4).
+  k3s-agent-secondary:
+    image: rancher/k3s:v1.31.4-k3s1
+    container_name: elasticgpu-k3s-agent-secondary
+    profiles: ["heterogeneous"]
+    command:
+      - agent
+      - --server=https://k3s-server:6443
+      - --node-name=k3s-gpu-worker-secondary
+    environment:
+      K3S_TOKEN: elasticgpu-local-token
+      K3S_URL: https://k3s-server:6443
+    privileged: true
+    depends_on:
+      k3s-server:
+        condition: service_healthy
+    volumes:
+      - k3s-agent-secondary-data:/var/lib/rancher/k3s
+    tmpfs:
+      - /run
+      - /var/run
+
+  # Provisionnement idempotent du cluster k3s :
+  # 1) Fake GPU Operator (simule 4 GPU A100 sur k3s-gpu-worker, + T4 si profil heterogeneous)
+  # 2) NVIDIA KAI Scheduler (Helm OCI)
+  # 3) Namespaces, Queues et PriorityClasses
+  bootstrap:
+    image: alpine/k8s:1.31.4
+    container_name: elasticgpu-bootstrap
+    depends_on:
+      k3s-server:
+        condition: service_healthy
+      k3s-agent:
+        condition: service_started
+    entrypoint: ["/bin/sh", "/scripts/compose-bootstrap.sh"]
+    environment:
+      GPU_COUNT: "${SIMULATED_GPU_COUNT:-4}"
+      GPU_PRODUCT: "${SIMULATED_GPU_PRODUCT:-NVIDIA-A100-80GB}"
+      GPU_COUNT_SECONDARY: "${SIMULATED_GPU_COUNT_SECONDARY:-2}"
+      GPU_PRODUCT_SECONDARY: "${SIMULATED_GPU_PRODUCT_SECONDARY:-Tesla-T4}"
+      KAI_VERSION: "${KAI_VERSION:-}"
+      GPU_SHARING_MODE: "${GPU_SHARING_MODE:-NonMemoryEnforced}"
+    volumes:
+      - ./.kube:/kube:ro
+      - ./scripts:/scripts:ro
+      - ./manifests:/manifests:ro
+    restart: "no"
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: elasticgpu-prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --web.enable-lifecycle
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./manifests/10-monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  # Exportateur temps réel des métriques k3s / KAI Scheduler (quotas, GPU alloués, pods)
+  metrics-exporter:
+    build:
+      context: ./scripts/exporter
+    container_name: elasticgpu-metrics-exporter
+    depends_on:
+      k3s-server:
+        condition: service_healthy
+    environment:
+      SOURCE_KUBECONFIG: /kube/kubeconfig.yaml
+      REWRITE_K8S_HOST: k3s-server
+      EXPORTER_PORT: "9108"
+      SCRAPE_INTERVAL_SEC: "5"
+    ports:
+      - "9108:9108"
+    volumes:
+      - ./.kube:/kube:ro
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    container_name: elasticgpu-grafana
+    depends_on:
+      - prometheus
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-elasticgpu}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./manifests/10-monitoring/grafana-provisioning:/etc/grafana/provisioning:ro
+      - ./manifests/10-monitoring/grafana-dashboard-gpu.json:/var/lib/grafana/dashboards/elasticgpu-dashboard.json:ro
+      - grafana-data:/var/lib/grafana
+
+  # Service d'inférence autonome (profil "workloads") pour tester les métriques Prometheus/Grafana
+  # directement sans attendre le cluster Kubernetes.
+  inference-local:
+    build:
+      context: ./workloads/inference
+    container_name: elasticgpu-inference-local
+    profiles: ["workloads"]
+    ports:
+      - "8000:8000"
+    environment:
+      PORT: "8000"
+      WORKLOAD_NAME: "inference-local"
+
+  # Conteneur Python pour exécuter le benchmark S0-S5 et générer les graphiques dans results/
+  benchmark-runner:
+    build:
+      context: ./scripts/benchmark
+    container_name: elasticgpu-benchmark
+    profiles: ["benchmark"]
+    depends_on:
+      k3s-server:
+        condition: service_healthy
+    environment:
+      KUBECONFIG: /tmp/kubeconfig.yaml
+      PROMETHEUS_URL: http://prometheus:9090
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - "sed 's|127.0.0.1|k3s-server|g' /kube/kubeconfig.yaml > /tmp/kubeconfig.yaml && python run_scenarios.py --repeats 3 && python analyze_results.py"
+    volumes:
+      - ./.kube:/kube:ro
+      - ./manifests:/manifests:ro
+      - ./results:/results
+
+volumes:
+  k3s-server-data:
+  k3s-agent-data:
+  k3s-agent-secondary-data:
+  prometheus-data:
+  grafana-data:

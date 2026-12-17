@@ -1,0 +1,17 @@
+# Pod de validation GPU (Étape 1)
+# Vérifie que le device plugin (NVIDIA GPU Operator ou Fake GPU Operator)
+# expose bien nvidia.com/gpu et que nvidia-smi répond dans un conteneur.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: gpu-test
+  namespace: gpu-test
+spec:
+  restartPolicy: Never
+  containers:
+    - name: cuda
+      image: nvidia/cuda:12.4.1-base-ubuntu22.04
+      command: ["nvidia-smi"]
+      resources:
+        limits:
+          nvidia.com/gpu: 1

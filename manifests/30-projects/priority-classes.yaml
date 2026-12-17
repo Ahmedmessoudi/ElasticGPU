@@ -1,0 +1,20 @@
+# PriorityClasses dédiées au projet ElasticGPU.
+# Règle KAI Scheduler :
+#   value < 100  => charge préemptible (éligible au sur-quota, peut être évincée si une autre équipe réclame son quota)
+#   value >= 100 => charge non préemptible (exécutée uniquement dans le quota garanti)
+# On utilise des noms préfixés 'elasticgpu-*' pour éviter tout conflit avec les classes intégrées de KAI ('train', 'build', 'inference').
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: elasticgpu-preemptible
+value: 50
+globalDefault: false
+description: "Jobs d'entraînement ou de remplissage préemptibles (éligibles sur-quota)"
+---
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: elasticgpu-guaranteed
+value: 125
+globalDefault: false
+description: "Charges critiques non préemptibles (inférence, réclamation de quota)"

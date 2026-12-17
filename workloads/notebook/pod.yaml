@@ -1,0 +1,25 @@
+# Workload Notebook interactif (Jupyter) sur GPU fractionnaire (0.25 GPU).
+# Permet à plusieurs chercheurs/étudiants de partager un même GPU physique.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: notebook-datascience
+  namespace: team-inference
+  labels:
+    kai.scheduler/queue: team-inference
+    elasticgpu/workload: notebook
+  annotations:
+    gpu-fraction: "0.25"
+spec:
+  schedulerName: kai-scheduler
+  priorityClassName: elasticgpu-guaranteed
+  restartPolicy: Never
+  containers:
+    - name: jupyter
+      image: jupyter/minimal-notebook:python-3.11
+      ports:
+        - containerPort: 8888
+      command: ["start-notebook.sh", "--NotebookApp.token=elasticgpu"]
+      resources:
+        limits:
+          nvidia.com/gpu: 1

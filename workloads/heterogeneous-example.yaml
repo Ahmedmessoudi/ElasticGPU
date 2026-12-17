@@ -1,0 +1,62 @@
+# Exemple de ciblage multi-GPU (cluster hétérogène : ex. A100 + T4 / L4).
+# Sur un cluster réel (GPU Operator / GFD) ou sous fake-gpu-operator,
+# chaque nœud expose le label standard : nvidia.com/gpu.product=<MODELE>.
+#
+# Cas d'usage académique :
+# - Les entraînements lourds ciblent les GPU à forte VRAM (ex. NVIDIA-A100-80GB).
+# - L'inférence fractionnaire ou les notebooks ciblent des GPU plus légers (ex. Tesla-T4)
+#   ou utilisent nodeAffinity pour accepter plusieurs modèles compatibles.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: train-on-a100
+  namespace: team-datascience
+spec:
+  template:
+    metadata:
+      labels:
+        kai.scheduler/queue: team-datascience
+    spec:
+      schedulerName: kai-scheduler
+      priorityClassName: elasticgpu-preemptible
+      restartPolicy: Never
+      nodeSelector:
+        nvidia.com/gpu.product: NVIDIA-A100-80GB
+      containers:
+        - name: train
+          image: python:3.11-slim
+          command: ["python", "-c", "import time; print('Running on A100'); time.sleep(10)"]
+          resources:
+            limits:
+              nvidia.com/gpu: 1
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: inference-on-t4-or-l4
+  namespace: team-inference
+  labels:
+    kai.scheduler/queue: team-inference
+  annotations:
+    gpu-fraction: "0.25"
+spec:
+  schedulerName: kai-scheduler
+  priorityClassName: elasticgpu-guaranteed
+  restartPolicy: Never
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: nvidia.com/gpu.product
+                operator: In
+                values:
+                  - Tesla-T4
+                  - NVIDIA-L4
+  containers:
+    - name: inference
+      image: python:3.11-slim
+      command: ["python", "-c", "import time; print('Running fractional inference'); time.sleep(15)"]
+      resources:
+        limits:
+          nvidia.com/gpu: 1

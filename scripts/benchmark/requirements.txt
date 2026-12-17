@@ -1,0 +1,5 @@
+kubernetes==31.0.0
+PyYAML==6.0.2
+pandas==2.2.3
+matplotlib==3.9.3
+requests==2.32.3

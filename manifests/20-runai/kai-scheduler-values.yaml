@@ -1,0 +1,7 @@
+# Valeurs Helm pour NVIDIA KAI Scheduler
+# Référence : https://github.com/NVIDIA/KAI-Scheduler/tree/main/docs/gpu-sharing
+global:
+  # NonMemoryEnforced : permet le fractionnement logiciel (gpu-fraction) sur GPU Operator
+  # et Fake GPU Operator sans exiger de runtime HAMi/CDI spécifique.
+  # Pour une isolation VRAM stricte en production : passer à "HamiCore" ou "NvFractions".
+  gpuSharingMode: NonMemoryEnforced

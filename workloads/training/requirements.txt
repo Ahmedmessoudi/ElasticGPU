@@ -1,0 +1,3 @@
+# Image légère (~150 Mo) pour exécution locale / fake-gpu-operator.
+# Pour exécution CUDA réelle sur le data center de la faculté, utiliser Dockerfile.gpu.
+numpy==2.1.3

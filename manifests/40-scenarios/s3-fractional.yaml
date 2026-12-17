@@ -1,0 +1,32 @@
+# Généré automatiquement par scripts/configure_cluster.py
+# Scénario S3 : GPU fractionnaire (4 services d'inférence sur 1 GPU)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: s3-inference-fractional
+  namespace: team-inference
+  labels:
+    elasticgpu/scenario: s3
+spec:
+  replicas: 4
+  selector:
+    matchLabels:
+      app: s3-inference-fractional
+  template:
+    metadata:
+      labels:
+        app: s3-inference-fractional
+        kai.scheduler/queue: team-inference
+        elasticgpu/scenario: s3
+      annotations:
+        gpu-fraction: "0.25"
+    spec:
+      schedulerName: kai-scheduler
+      priorityClassName: elasticgpu-guaranteed
+      containers:
+        - name: inference
+          image: python:3.11-slim
+          command: ["python", "-c", "import time; print('fractional-0.25-ready'); time.sleep(30)"]
+          resources:
+            limits:
+              nvidia.com/gpu: 1

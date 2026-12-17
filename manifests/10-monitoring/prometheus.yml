@@ -1,0 +1,28 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+scrape_configs:
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  # Exportateur Kubernetes / KAI Scheduler (GPU alloués, quotas, pods par équipe)
+  - job_name: "elasticgpu-k8s-exporter"
+    static_configs:
+      - targets: ["metrics-exporter:9108"]
+
+  # Service d'inférence local (profil Docker Compose 'workloads')
+  - job_name: "elasticgpu-inference-local"
+    static_configs:
+      - targets: ["inference-local:8000"]
+        labels:
+          team: "team-inference"
+          mode: "local"
+
+  # DCGM Exporter sur hôte ou tunnel local (port 9400 si exposé sur le nœud GPU)
+  - job_name: "dcgm-exporter-host"
+    static_configs:
+      - targets: ["host.docker.internal:9400"]
+        labels:
+          source: "dcgm"

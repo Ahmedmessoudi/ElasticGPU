@@ -1,0 +1,101 @@
+# Généré automatiquement par scripts/configure_cluster.py (--gpus 4)
+# Scénario S1 : Quotas + Sur-quota dynamique
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: s1-ds-job-1
+  namespace: team-datascience
+  labels:
+    elasticgpu/scenario: s1
+spec:
+  template:
+    metadata:
+      labels:
+        kai.scheduler/queue: team-datascience
+        elasticgpu/scenario: s1
+    spec:
+      schedulerName: kai-scheduler
+      priorityClassName: elasticgpu-preemptible
+      restartPolicy: Never
+      containers:
+        - name: train
+          image: python:3.11-slim
+          command: ["python", "-c", "import time; print('s1-ds-job-1'); time.sleep(15)"]
+          resources:
+            limits:
+              nvidia.com/gpu: 1
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: s1-ds-job-2
+  namespace: team-datascience
+  labels:
+    elasticgpu/scenario: s1
+spec:
+  template:
+    metadata:
+      labels:
+        kai.scheduler/queue: team-datascience
+        elasticgpu/scenario: s1
+    spec:
+      schedulerName: kai-scheduler
+      priorityClassName: elasticgpu-preemptible
+      restartPolicy: Never
+      containers:
+        - name: train
+          image: python:3.11-slim
+          command: ["python", "-c", "import time; print('s1-ds-job-2'); time.sleep(15)"]
+          resources:
+            limits:
+              nvidia.com/gpu: 1
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: s1-ds-job-3
+  namespace: team-datascience
+  labels:
+    elasticgpu/scenario: s1
+spec:
+  template:
+    metadata:
+      labels:
+        kai.scheduler/queue: team-datascience
+        elasticgpu/scenario: s1
+    spec:
+      schedulerName: kai-scheduler
+      priorityClassName: elasticgpu-preemptible
+      restartPolicy: Never
+      containers:
+        - name: train
+          image: python:3.11-slim
+          command: ["python", "-c", "import time; print('s1-ds-job-3'); time.sleep(15)"]
+          resources:
+            limits:
+              nvidia.com/gpu: 1
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: s1-ds-job-4
+  namespace: team-datascience
+  labels:
+    elasticgpu/scenario: s1
+spec:
+  template:
+    metadata:
+      labels:
+        kai.scheduler/queue: team-datascience
+        elasticgpu/scenario: s1
+    spec:
+      schedulerName: kai-scheduler
+      priorityClassName: elasticgpu-preemptible
+      restartPolicy: Never
+      containers:
+        - name: train
+          image: python:3.11-slim
+          command: ["python", "-c", "import time; print('s1-ds-job-4'); time.sleep(15)"]
+          resources:
+            limits:
+              nvidia.com/gpu: 1

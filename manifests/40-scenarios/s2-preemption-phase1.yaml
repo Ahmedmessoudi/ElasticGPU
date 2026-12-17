@@ -1,0 +1,30 @@
+# Généré automatiquement par scripts/configure_cluster.py (--gpus 4)
+# Scénario S2 Phase 1 : Remplissage complet du cluster en sur-quota préemptible
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: s2-filler
+  namespace: team-datascience
+  labels:
+    elasticgpu/scenario: s2
+    elasticgpu/phase: filler
+spec:
+  parallelism: 4
+  completions: 4
+  template:
+    metadata:
+      labels:
+        kai.scheduler/queue: team-datascience
+        elasticgpu/scenario: s2
+        elasticgpu/phase: filler
+    spec:
+      schedulerName: kai-scheduler
+      priorityClassName: elasticgpu-preemptible
+      restartPolicy: OnFailure
+      containers:
+        - name: filler
+          image: python:3.11-slim
+          command: ["python", "-c", "import time; print('s2-filler'); time.sleep(45)"]
+          resources:
+            limits:
+              nvidia.com/gpu: 1
