@@ -69,7 +69,7 @@ spec:
   containers:
     - name: inference
       image: python:3.11-slim
-          command: ["python", "-c", "import time; print('s4-inference-frac-1'); time.sleep(20)"]
+      command: ["python", "-c", "import time; print('s4-inference-frac-1'); time.sleep(20)"]
       resources:
         limits:
           nvidia.com/gpu: 1
@@ -91,7 +91,7 @@ spec:
   containers:
     - name: notebook
       image: python:3.11-slim
-          command: ["python", "-c", "import time; print('s4-notebook-frac-2'); time.sleep(20)"]
+      command: ["python", "-c", "import time; print('s4-notebook-frac-2'); time.sleep(20)"]
       resources:
         limits:
           nvidia.com/gpu: 1

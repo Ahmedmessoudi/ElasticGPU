@@ -3,3 +3,5 @@ prompt.md
 .kube/
 __pycache__/
 *.pyc
+docs/presentation-speech.md
+docs/demo-test-guide.md
